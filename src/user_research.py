@@ -145,8 +145,20 @@ Requirements:
 Topic: {state['research_question']}"""
     
     structured_llm = llm.with_structured_output(Questions)
-    questions = structured_llm.invoke(question_gen_prompt)
-    questions = questions.questions
+    questions_response = structured_llm.invoke(question_gen_prompt)
+    
+    if questions_response is None or not hasattr(questions_response, 'questions'):
+        print("❌ Failed to generate questions, using fallback questions")
+        questions = [
+            "What are your thoughts on this topic?",
+            "How do you typically approach this situation?",
+            "What challenges have you faced in this area?",
+            "What would you like to see improved?",
+            "What advice would you give to others?"
+        ]
+    else:
+        questions = questions_response.questions
+    
     print(f"✅ Generated {len(questions)} questions")
     
     return {
@@ -377,7 +389,7 @@ def run_research_system():
     
     start_time = time.time()
     
-    # Execute the workflow
+    # Execute the workflow with increased recursion limit
     result = workflow.invoke({
         "research_question": research_question,
         "target_demographic": target_demographic,
@@ -390,7 +402,7 @@ def run_research_system():
         "personas": [],
         "interview_questions": [],
         "synthesis": ""
-    })
+    }, config={"recursion_limit": 100})
     
     elapsed_time = time.time() - start_time
     
